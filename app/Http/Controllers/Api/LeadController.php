@@ -5,6 +5,7 @@ use App\Models\Lead;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
+use App\Jobs\SendLeadWebhook;
 use Throwable;
 
 class LeadController extends Controller

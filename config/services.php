@@ -34,5 +34,9 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'lead_webhook' => [
+    'url' => env('WEBHOOK_URL'),
+    'secret' => env('WEBHOOK_SECRET'),
+],
 
 ];
