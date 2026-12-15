@@ -3,6 +3,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AdminLeadController;
+use App\Http\Middleware\VerifyWebhookSignature;
 
 // Public Lead Form API
 Route::view('/lead', 'lead.create')
@@ -33,6 +34,8 @@ Route::middleware(['auth:sanctum', 'admin'])
         Route::patch('/leads/{id}/status', [AdminLeadController::class, 'updateStatus']);
 
     });
+ Route::post('/automation/webhook', [LeadController::class, 'automationWebhook'])
+    ->middleware(VerifyWebhookSignature::class);
 
 // Protected Logout API
 Route::post('/logout', [AuthController::class, 'logout'])
