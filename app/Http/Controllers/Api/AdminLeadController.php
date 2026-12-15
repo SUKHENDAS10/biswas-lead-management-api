@@ -4,34 +4,177 @@ use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-
+use Illuminate\Support\Facades\Log;
+use Throwable;
 class AdminLeadController extends Controller
 {
-    // Get all leads and filter by status
-    public function index(Request $request)
+    // Common validation for search and export
+    private function validateFilters(Request $request): array
     {
-        $validated = $request->validate([
+        return $request->validate([
             'status' => [
                 'sometimes',
                 'required',
                 Rule::in(['New', 'Contacted', 'Closed']),
             ],
+
+            'start_date' => [
+                'sometimes',
+                'required',
+                'date_format:Y-m-d',
+            ],
+
+            'end_date' => [
+                'sometimes',
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:start_date',
+            ],
         ]);
+    }
 
-        $query = Lead::query()->latest();
+    // Reusable search query
+    private function getFilteredQuery(array $filters)
+    {
+        $query = Lead::query();
 
-        // Filter leads by status
-        if (isset($validated['status'])) {
-            $query->where('status', $validated['status']);
+        // Filter by status
+        if (isset($filters['status'])) {
+            $query->where('status', $filters['status']);
         }
 
-        $leads = $query->paginate(10);
+        // Filter by start date
+        if (isset($filters['start_date'])) {
+            $query->whereDate(
+                'created_at',
+                '>=',
+                $filters['start_date']
+            );
+        }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Leads retrieved successfully.',
-            'data' => $leads,
-        ], 200);
+        // Filter by end date
+        if (isset($filters['end_date'])) {
+            $query->whereDate(
+                'created_at',
+                '<=',
+                $filters['end_date']
+            );
+        }
+
+        return $query;
+    }
+
+    // Get all leads with optional filters
+    public function index(Request $request)
+    {
+        try {
+            $validated = $this->validateFilters($request);
+
+            $leads = $this->getFilteredQuery($validated)
+                ->latest()
+                ->paginate(10)
+                ->withQueryString();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Leads retrieved successfully.',
+                'data' => $leads,
+            ], 200);
+
+        } catch (Throwable $e) {
+
+            Log::error('Lead search failed', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to retrieve leads.',
+            ], 500);
+        }
+    }
+
+    // Search leads by date and status
+    public function search(Request $request)
+    {
+        return $this->index($request);
+    }
+
+    // Export filtered leads as CSV
+    public function export(Request $request)
+    {
+        try {
+            $validated = $this->validateFilters($request);
+
+            $fileName = 'leads_report_' . now()->format('Y-m-d_H-i-s') . '.csv';
+
+            $query = $this->getFilteredQuery($validated)
+                ->orderBy('id');
+
+            $totalExported = (clone $query)->count();
+
+            Log::info('Lead CSV export requested', [
+                'filters' => $validated,
+                'total_leads' => $totalExported,
+                'admin_id' => $request->user()?->id,
+            ]);
+
+            return response()->streamDownload(
+                function () use ($query) {
+
+                    $file = fopen('php://output', 'w');
+
+                    // UTF-8 BOM for Excel compatibility
+                    fwrite($file, "\xEF\xBB\xBF");
+
+                    // CSV Header
+                    fputcsv($file, [
+                        'ID',
+                        'Name',
+                        'Email',
+                        'Phone',
+                        'Message',
+                        'Status',
+                        'Created At',
+                    ]);
+
+                    // Process large datasets in chunks
+                    $query->chunk(500, function ($leads) use ($file) {
+
+                        foreach ($leads as $lead) {
+
+                            fputcsv($file, [
+                                $lead->id,
+                                $lead->name,
+                                $lead->email,
+                                $lead->phone,
+                                $lead->message,
+                                $lead->status,
+                                $lead->created_at,
+                            ]);
+                        }
+                    });
+
+                    fclose($file);
+                },
+                $fileName,
+                [
+                    'Content-Type' => 'text/csv; charset=UTF-8',
+                    'Cache-Control' => 'no-store, no-cache',
+                ]
+            );
+
+        } catch (Throwable $e) {
+
+            Log::error('Lead CSV export failed', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to export leads.',
+            ], 500);
+        }
     }
 
     // Update lead status
@@ -55,6 +198,12 @@ class AdminLeadController extends Controller
 
         $lead->status = $validated['status'];
         $lead->save();
+
+        Log::info('Lead status updated', [
+            'lead_id' => $lead->id,
+            'new_status' => $lead->status,
+            'admin_id' => $request->user()?->id,
+        ]);
 
         return response()->json([
             'success' => true,

@@ -1,11 +1,13 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AdminLeadController;
 
 // Public Lead Form API
+Route::view('/lead', 'lead.create')
+    ->name('lead.create');
+
 Route::post('/leads', [LeadController::class, 'store'])
     ->middleware('throttle:10,1');
 
@@ -14,15 +16,23 @@ Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1');
 
 // Protected Admin APIs
-Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])
+    ->prefix('admin')
+    ->group(function () {
 
-    // Get all leads or filter by status
-    Route::get('/leads', [AdminLeadController::class, 'index']);
+        // Get all leads with optional status/date filters
+        Route::get('/leads', [AdminLeadController::class, 'index']);
 
-    // Update lead status
-    Route::patch('/leads/{id}/status', [AdminLeadController::class, 'updateStatus']);
+        // Search and filter leads
+        Route::get('/leads/search', [AdminLeadController::class, 'search']);
 
-});
+        // Export filtered leads as CSV
+        Route::get('/leads/export', [AdminLeadController::class, 'export']);
+
+        // Update lead status
+        Route::patch('/leads/{id}/status', [AdminLeadController::class, 'updateStatus']);
+
+    });
 
 // Protected Logout API
 Route::post('/logout', [AuthController::class, 'logout'])

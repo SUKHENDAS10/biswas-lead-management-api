@@ -38,5 +38,8 @@ return [
     'url' => env('WEBHOOK_URL'),
     'secret' => env('WEBHOOK_SECRET'),
 ],
+'n8n' => [
+    'lead_webhook' => env('N8N_LEAD_WEBHOOK'),
+],
 
 ];
