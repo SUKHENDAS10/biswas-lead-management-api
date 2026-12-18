@@ -42,5 +42,9 @@ return [
 'n8n' => [
     'lead_webhook' => env('N8N_LEAD_WEBHOOK'),
 ],
+'lead_alert' => [
+    'email_to' => env('LEAD_ALERT_EMAIL'),
+    'slack_webhook' => env('SLACK_LEAD_WEBHOOK_URL'),
+],
 
 ];

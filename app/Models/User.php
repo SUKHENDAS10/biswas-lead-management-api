@@ -14,6 +14,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        
     ];
 
     protected $hidden = [
@@ -28,4 +29,8 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+    public function projects()
+{
+    return $this->hasMany(Project::class, 'client_id');
+}
 }

@@ -12,5 +12,6 @@ class Lead extends Model
         'phone',
         'message',
          'status',
+         'priority',
     ];
 }
