@@ -3,6 +3,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\MilestoneComment;
 
 class Milestone extends Model
 {
@@ -28,4 +29,10 @@ class Milestone extends Model
     {
         return $this->belongsTo(Project::class);
     }
+
+public function comments()
+{
+    return $this->hasMany(MilestoneComment::class);
+}
+
 }

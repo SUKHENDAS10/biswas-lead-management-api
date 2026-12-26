@@ -4,6 +4,7 @@ namespace App\Models;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use App\Models\MilestoneComment;
 
 class User extends Authenticatable
 {
@@ -33,4 +34,10 @@ class User extends Authenticatable
 {
     return $this->hasMany(Project::class, 'client_id');
 }
+
+public function milestoneComments()
+{
+    return $this->hasMany(MilestoneComment::class);
+}
+
 }

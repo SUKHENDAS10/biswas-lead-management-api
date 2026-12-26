@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -11,8 +10,12 @@ use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\AdminProjectController;
 use App\Http\Controllers\Api\AdminMilestoneController;
 use App\Http\Controllers\Api\ClientFileController;
+use App\Http\Controllers\Api\MilestoneCommentController;
+
 use App\Http\Middleware\VerifyWebhookSignature;
 
+
+// Lead Form
 Route::view('/lead', 'lead.create')
     ->name('lead.create');
 
@@ -31,6 +34,7 @@ Route::post('/automation/webhook', [
 ])->middleware(VerifyWebhookSignature::class);
 
 
+// Client Routes
 Route::prefix('client')->group(function () {
 
     // Public Client Routes
@@ -40,18 +44,42 @@ Route::prefix('client')->group(function () {
     Route::post('/login', [ClientAuthController::class, 'login'])
         ->middleware('throttle:5,1');
 
-    // Protected Client Authentication
+    // Protected Client Routes
     Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('/logout', [ClientAuthController::class, 'logout']);
 
         Route::get('/me', [ClientAuthController::class, 'me']);
 
+        // Client Feedback API
+        Route::get(
+            '/milestones/{milestone}/comments',
+            [MilestoneCommentController::class, 'index']
+        );
+
+        Route::post(
+            '/milestones/{milestone}/comments',
+            [MilestoneCommentController::class, 'store']
+        );
+
+        // Client can view own files
+        Route::get('/files', [
+            ClientFileController::class,
+            'index'
+        ]);
+
+        // Client can download own files
+        Route::get('/files/{file}/download', [
+            ClientFileController::class,
+            'download'
+        ])->name('client.files.download');
+
     });
 
 });
 
 
+// Admin Protected Routes
 Route::middleware(['auth:sanctum', 'admin'])
     ->prefix('admin')
     ->group(function () {
@@ -76,6 +104,7 @@ Route::middleware(['auth:sanctum', 'admin'])
             'updateStatus'
         ]);
 
+        // Admin Project Management
         Route::post('/projects', [
             AdminProjectController::class,
             'store'
@@ -96,7 +125,7 @@ Route::middleware(['auth:sanctum', 'admin'])
             'destroy'
         ]);
 
-
+        // Admin Milestone Management
         Route::post('/projects/{project}/milestones', [
             AdminMilestoneController::class,
             'store'
@@ -112,6 +141,7 @@ Route::middleware(['auth:sanctum', 'admin'])
             'update'
         ]);
 
+        // Admin Upload Client Files
         Route::post('/clients/{client}/files', [
             ClientFileController::class,
             'store'
@@ -119,6 +149,8 @@ Route::middleware(['auth:sanctum', 'admin'])
 
     });
 
+
+// General Authenticated Project Routes
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/projects', [
@@ -133,23 +165,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
 });
 
-Route::middleware('auth:sanctum')
-    ->prefix('client')
-    ->group(function () {
 
-        // Client can view own files
-        Route::get('/files', [
-            ClientFileController::class,
-            'index'
-        ]);
-
-        // Client can download own files
-        Route::get('/files/{file}/download', [
-            ClientFileController::class,
-            'download'
-        ])->name('client.files.download');
-
-    });
-
+// General Logout
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth:sanctum');
