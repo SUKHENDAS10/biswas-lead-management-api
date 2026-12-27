@@ -34,6 +34,8 @@ class AdminLeadController extends Controller
     }
 
     // Reusable search query
+  
+    // Reusable optimized search query
     private function getFilteredQuery(array $filters)
     {
         $query = Lead::query();
@@ -43,26 +45,27 @@ class AdminLeadController extends Controller
             $query->where('status', $filters['status']);
         }
 
-        // Filter by start date
+        // Optimized start date filter
         if (isset($filters['start_date'])) {
-            $query->whereDate(
+            $query->where(
                 'created_at',
                 '>=',
-                $filters['start_date']
+                $filters['start_date'] . ' 00:00:00'
             );
         }
 
-        // Filter by end date
+        // Optimized end date filter
         if (isset($filters['end_date'])) {
-            $query->whereDate(
+            $query->where(
                 'created_at',
                 '<=',
-                $filters['end_date']
+                $filters['end_date'] . ' 23:59:59'
             );
         }
 
         return $query;
     }
+
 
     // Get all leads with optional filters
     public function index(Request $request)
