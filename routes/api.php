@@ -11,7 +11,7 @@ use App\Http\Controllers\Api\AdminProjectController;
 use App\Http\Controllers\Api\AdminMilestoneController;
 use App\Http\Controllers\Api\ClientFileController;
 use App\Http\Controllers\Api\MilestoneCommentController;
-
+use App\Http\Controllers\Api\AdminActivityLogController;
 use App\Http\Middleware\VerifyWebhookSignature;
 
 
@@ -165,6 +165,18 @@ Route::middleware('auth:sanctum')->group(function () {
 
 });
 
+
+// Admin Activity Log API
+Route::middleware(['auth:sanctum', 'admin'])
+    ->prefix('admin')
+    ->group(function () {
+
+        Route::get('/activity-logs', [
+            AdminActivityLogController::class,
+            'index'
+        ])->name('admin.activity-logs.index');
+
+    });
 
 // General Logout
 Route::post('/logout', [AuthController::class, 'logout'])

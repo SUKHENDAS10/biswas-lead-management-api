@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Milestone;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
@@ -28,11 +29,12 @@ class MilestoneCommentController extends Controller
     }
 
     /**
-     * Store client feedback for a milestone.
+     * Store client feedback and create an activity log.
      */
     public function store(
         Request $request,
-        Milestone $milestone
+        Milestone $milestone,
+        ActivityLogService $activityLogService
     ): JsonResponse {
 
         // Authorization check
@@ -48,13 +50,21 @@ class MilestoneCommentController extends Controller
             ],
         ]);
 
-        // Save feedback using authenticated user's ID
+        // Save feedback
         $comment = $milestone->comments()->create([
             'user_id' => $request->user()->id,
             'comment' => $validated['comment'],
         ]);
 
         $comment->load('user:id,name');
+
+        // Save activity log
+        $activityLogService->log(
+            'comment_created',
+            'Client created a milestone comment.',
+            $comment,
+            $request
+        );
 
         return response()->json([
             'message' => 'Feedback submitted successfully.',
